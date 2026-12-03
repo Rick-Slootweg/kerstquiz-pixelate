@@ -143,7 +143,7 @@
     const wacht = Date.now() - gedrukt < 2500 && !staat.buzzer;
     const intro = staat.introRest > 0;
     melding.className = "meld";
-    $("b-punten").textContent = staat.proef ? "Proefronde, telt niet mee" : "Nu " + staat.punten + " punten";
+    $("b-punten").textContent = staat.proef ? "Proefronde, telt niet mee" : "Nu " + staat.punten + (staat.punten === 1 ? " punt" : " punten");
 
     if (staat.buzzer === ik.id) {
       b.disabled = true;
