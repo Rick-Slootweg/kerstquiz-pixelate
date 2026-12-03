@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixelate</title>
+<link rel="stylesheet" href="stijl.css">
+</head>
+<body class="begin">
+  <main>
+    <div class="label">Kerstquiz Leeff &amp; Gift Stories</div>
+    <h1>Pixe<em>late</em></h1>
+    <form onsubmit="event.preventDefault(); location.href='team.html?k=' + encodeURIComponent(this.k.value.trim().toUpperCase())">
+      <div><label for="k">Code van het grote scherm</label>
+      <div style="display:flex;gap:12px"><input id="k" name="k" maxlength="4" autocomplete="off" required>
+      <button class="knop">Meedoen</button></div></div>
+    </form>
+  </main>
+</body>
+</html>
