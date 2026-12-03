@@ -14,9 +14,9 @@
   <div class="midden">
     <div class="label">Kerstquiz Leeff &amp; Gift Stories</div>
     <h1>Pixe<em>late</em></h1>
-    <p class="uitleg">Kies een teamnaam. Het is één telefoon per team.</p>
+    <p class="uitleg">Kies een teamnaam. Eén telefoon of tablet per team.</p>
     <form id="meld-form">
-      <input id="naam" maxlength="24" autocomplete="off" placeholder="Teamnaam" required>
+      <input id="naam" maxlength="16" autocomplete="off" placeholder="Teamnaam" required>
       <div class="fout" id="meld-fout"></div>
       <button class="knop vol">Meedoen</button>
     </form>
@@ -27,7 +27,7 @@
   <div class="midden" style="text-align:center">
     <div class="label">Pixelate</div>
     <h1 id="w-naam"></h1>
-    <p class="uitleg" id="w-tekst">Je doet mee. We wachten tot de quizmaster begint.</p>
+    <p class="uitleg" id="w-tekst">Aanmelden…</p>
   </div>
 </section>
 
@@ -37,8 +37,8 @@
     <span class="cijfer" id="g-totaal"></span>
   </div>
   <div class="label" style="margin-top:14px" id="g-label"></div>
-  <div class="buzzvlak"><button id="buzzer">Ik weet<br>het!<small id="b-punten"></small></button></div>
-  <div class="meld" id="g-meld"></div>
+  <div class="buzzvlak"><button id="buzzer"><span id="b-tekst">Ik weet<br>het!</span><small id="b-punten"></small></button></div>
+  <div class="meld" id="g-meld" aria-live="polite"></div>
 </section>
 
 <section class="s" id="s-uitslag">
@@ -82,7 +82,12 @@
     gezienOp = Date.now();
     const vorig = staat;
     staat = m;
-    if (ik && !m.teams.find((t) => t.id === ik.id) && m.fase === "lobby") meld();
+    if (ik && (m.weg || []).includes(ik.id)) {
+      // De quizmaster heeft dit team verwijderd: opnieuw een naam kiezen.
+      localStorage.removeItem(OPSLAG); ik = null;
+      $("meld-fout").textContent = "De quizmaster heeft jullie team verwijderd. Kies opnieuw een naam.";
+    }
+    if (ik && !m.teams.find((t) => t.id === ik.id)) meld();
     if (vorig && vorig.buzzer !== m.buzzer && m.buzzer && m.buzzer !== (ik && ik.id)) tril(60);
     teken();
   }
@@ -124,6 +129,11 @@
     const t = mijnTeam();
     if (!staat || staat.fase === "lobby" || !t) {
       $("w-naam").textContent = ik.naam;
+      const w = $("w-tekst");
+      w.classList.remove("fout");
+      if (!staat && geenSpel) { w.innerHTML = geenSpel; w.classList.add("fout"); }
+      else if (!staat || !t) w.textContent = staat && staat.teams.length >= S.TEAMKLEUREN.length ? "Het spel zit vol. Vraag de quizmaster even om hulp." : "Aanmelden…";
+      else w.textContent = "Je doet mee. We wachten tot de quizmaster begint.";
       return toon("s-wacht");
     }
 
@@ -145,26 +155,32 @@
     melding.className = "meld";
     $("b-punten").textContent = staat.proef ? "Proefronde, telt niet mee" : "Nu " + staat.punten + (staat.punten === 1 ? " punt" : " punten");
 
+    let stand = "", tekst = "Ik weet<br>het!";
     if (staat.buzzer === ik.id) {
-      b.disabled = true;
-      melding.innerHTML = "<b>Jullie zijn!</b><br>Zeg het antwoord hardop tegen de quizmaster.";
+      b.disabled = true; stand = "beurt"; tekst = "Jullie<br>beurt!";
+      melding.innerHTML = "<b>Jullie zijn aan de beurt!</b><br>Zeg het antwoord hardop tegen de quizmaster.";
     } else if (staat.buzzer) {
-      b.disabled = true;
+      b.disabled = true; stand = "ander"; tekst = "Even<br>wachten";
       melding.innerHTML = "<b>" + S.esc(naamVan(staat.buzzer)) + "</b> was het eerst en antwoordt.";
     } else if (uit) {
-      b.disabled = true;
+      b.disabled = true; stand = "uit"; tekst = "Fout";
       melding.classList.add("fout-kleur");
       melding.textContent = "Dat was fout! Bij deze foto liggen jullie eruit, bij de volgende doen jullie weer mee.";
+    } else if (staat.pauze) {
+      b.disabled = true; tekst = "Pauze";
+      melding.textContent = "Even pauze. Kijk naar het grote scherm.";
     } else if (intro) {
-      b.disabled = true;
+      b.disabled = true; tekst = "Let op…";
       melding.textContent = "Kijk naar het grote scherm. Zo begint de foto.";
     } else if (wacht) {
-      b.disabled = true;
+      b.disabled = true; tekst = "Verstuurd";
       melding.textContent = "Verstuurd…";
     } else {
       b.disabled = false;
       melding.textContent = "Weet je het? Druk op de knop voordat een ander team het doet.";
     }
+    b.className = stand;
+    if ($("b-tekst").innerHTML !== tekst) $("b-tekst").innerHTML = tekst;
   }
 
   function tekenUitslag(t) {
@@ -194,8 +210,10 @@
 
   function ranglijst(t) {
     const rang = [...staat.teams].sort((a, b) => b.totaal - a.totaal);
-    return rang.map((x, i) => `<div class="rij ${x.id === ik.id ? "wij" : ""}" style="animation-delay:${200 + i * 90}ms"><span class="plaats">${i + 1}</span><span class="stip" style="background:${x.kleur};color:${x.kleur}"></span><span class="naam">${S.esc(x.naam)}</span><b>${S.getal(x.totaal)}</b></div>`).join("");
+    return rang.map((x, i) => `<div class="rij ${x.id === ik.id ? "wij" : ""}" style="animation-delay:${200 + i * 90}ms"><span class="plaats">${plaatsVan(x)}</span><span class="stip" style="background:${x.kleur};color:${x.kleur}"></span><span class="naam">${S.esc(x.naam)}</span><b>${S.getal(x.totaal)}</b></div>`).join("");
   }
+
+  const plaatsVan = (x) => 1 + staat.teams.filter((y) => y.totaal > x.totaal).length;
 
   function tekenEinde(t) {
     toon("s-uitslag");
@@ -206,9 +224,10 @@
       $("u-lijst").innerHTML = "";
       return;
     }
-    const rang = [...staat.teams].sort((a, b) => b.totaal - a.totaal);
-    const plaats = rang.findIndex((x) => x.id === ik.id) + 1;
-    $("u-kop").textContent = plaats === 1 ? "Jullie hebben gewonnen!" : "Jullie werden nummer " + plaats;
+    const plaats = plaatsVan(t);
+    const gedeeld = staat.teams.filter((y) => y.totaal === t.totaal).length > 1;
+    $("u-kop").textContent = plaats === 1 ? (gedeeld ? "Gedeeld eerste plaats!" : "Jullie hebben gewonnen!")
+      : "Jullie werden nummer " + plaats + (gedeeld ? " (gedeeld)" : "");
     $("u-tekst").textContent = "Dank voor het meespelen.";
     $("u-lijst").innerHTML = ranglijst(t);
     if (plaats === 1 && gefeest !== "einde") { gefeest = "einde"; tril([100, 50, 100, 50, 250]); confetti({ particleCount: 200, spread: 100, origin: { y: 0.6 }, colors: ["#ffd23f", "#ffffff"] }); }
@@ -216,6 +235,17 @@
 
   // Na een drukpoging ontgrendelt de knop vanzelf weer als er geen bevestiging komt.
   setInterval(() => { if (gedrukt && Date.now() - gedrukt > 2500 && staat && staat.fase === "raden") teken(); }, 800);
+
+  // Geen antwoord van een groot scherm: waarschijnlijk een verkeerde code.
+  const begin = Date.now();
+  let geenSpel = "";
+  setInterval(() => {
+    if (!gezienOp && !geenSpel && Date.now() - begin > 7000) {
+      geenSpel = `Geen spel gevonden met code ${S.esc(kamer)}. Klopt de code op het grote scherm? <a href="index.html">Andere code invullen</a>`;
+      $("meld-fout").innerHTML = geenSpel;
+      teken();
+    }
+  }, 1000);
 
   setInterval(() => {
     const weg = gezienOp && Date.now() - gezienOp > 6000;
