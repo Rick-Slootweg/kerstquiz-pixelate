@@ -236,3 +236,6 @@ body.tel { overflow: hidden; overscroll-behavior: none; touch-action: manipulati
   .tel .midden { max-width: 640px; margin-left: auto; margin-right: auto; width: 100%; }
 }
 #verbinding { position: fixed; left: 0; right: 0; bottom: 6px; text-align: center; font-size: 0.75rem; color: var(--fout); pointer-events: none; z-index: 3; }
+
+/* Ingebed in De Kerstquiz: de grote quiz regelt een nieuw spel, niet de ronde. */
+.ingebed #nieuw { display: none !important; }
