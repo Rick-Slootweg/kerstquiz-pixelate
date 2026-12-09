@@ -266,3 +266,6 @@ body { background-image: radial-gradient(circle at 0% 0%, #22c7e81a, transparent
 .tel .midden { width: 100%; }
 #buzzer small { opacity: 1; font-size: .75em; }
 .tel .rij { box-shadow: 0 3px 0 var(--inkt); }
+
+/* In De Kerstquiz zijn de teams er al en openen de telefoons de ronde vanzelf: geen QR-code. */
+.ingebed .qrkaart { display: none !important; }
