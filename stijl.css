@@ -269,3 +269,9 @@ body { background-image: radial-gradient(circle at 0% 0%, #22c7e81a, transparent
 
 /* In De Kerstquiz zijn de teams er al en openen de telefoons de ronde vanzelf: geen QR-code. */
 .ingebed .qrkaart { display: none !important; }
+
+/* Doorlopend effect op de lobbytitel, net als in de aankondiging van De Kerstquiz (10 dec 2026):
+   de titel valt even uiteen in blokjes en wordt weer scherp. */
+#lobby h1 { animation: kqPixel 8s linear 1s infinite; }
+@keyframes kqPixel { 0%, 84%, 100% { filter: none; transform: none; } 85% { filter: blur(14px); transform: scale(1.06); animation-timing-function: steps(5, end); } 95% { filter: none; transform: none; } }
+@media (prefers-reduced-motion: reduce) { #lobby h1 { animation: none !important; } }
